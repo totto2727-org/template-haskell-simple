@@ -31,7 +31,7 @@ nix run github:username/project
 ### Install
 
 ```bash
-nix profile install github:username/project
+nix profile add github:username/project
 ```
 
 ### Nix flake
@@ -59,7 +59,9 @@ nix profile install github:username/project
 }
 ```
 
-## Command reference
+## API
+
+### `project`
 
 The starter command takes no arguments and writes `Hello, world!` followed by a newline to standard output.
 It exits successfully after writing the greeting.
@@ -67,10 +69,8 @@ Replace this section with the complete public command behavior, options, exit st
 
 ## Development
 
-See [AGENTS.md](./AGENTS.md) for repository structure and development commands.
+See [AGENTS.md](./AGENTS.md) for development commands and contributor rules.
 
 ## License
 
 [MIT](./LICENSE)
-
-_Based on the [share-artifact skill](https://github.com/totto2727-org/agent/tree/main/plugins/totto2727-coding/skills/share-artifact)._
