@@ -1,69 +1,25 @@
 # template-haskell-simple initialization
 
-## Template files
+## CI and publication policy
 
-| File | Purpose |
-| --- | --- |
-| `README.md`, `AGENTS.md` | Template entry point and initialization instructions. |
-| `README_TEMPLATE.md`, `AGENTS_TEMPLATE.md` | Documents to customize for the copied project. |
-| `src/Project.hs`, `app/Main.hs` | Starter library and command. |
-| `test/Spec.hs`, `test/ProjectSpec.hs` | Hspec discovery entry point and starter specifications. |
-| `package.yaml` | Maintained package definition for hpack. |
-| `project.cabal` | Generated Cabal manifest, committed for Cabal and Nix consumers. |
-| `cabal.project` | Local build policy and Hackage index cutoff. |
-| `cabal.project.freeze` | Locked Cabal dependencies, including the Hspec test suite. |
-| `Justfile` | Generation, formatting, validation, build, and test tasks. |
-| `flake.nix`, `flake.lock` | Shared local and CI toolchain and pinned Nix inputs. |
-| `package.nix` | Installable CLI package, also exposed through an overlay. |
-| `.envrc` | Optional direnv entry point. |
-| `.github/workflows/ci.yml` | Haskell validation using the Nix development shell. |
-| `.github/workflows/flakehub-publish-rolling.yml.disabled` | Disabled optional FlakeHub publication. |
-| `.gitignore`, `LICENSE` | Local output exclusions and license to review. |
+Keep `.github/workflows/ci.yml` and `flakehub-publish-rolling.yml.disabled` unchanged by default. Preserve existing triggers (do not replace `main`-push publication with tag triggers). Change workflows only for an explicit user request or demonstrated project requirement, keep `totto2727-org/monorepo` actions on `@main`, and retain this policy in the generated `AGENTS.md`.
 
-## Initialization
+## 1. Establish the project and environment
 
-### CI and publication policy
+- Confirm repository name, Cabal package/command name, purpose, license, and publication targets (Hackage / FlakeHub) with the user.
+- Enter `nix develop` from the copied repository root and run `cabal update` on first use. Manage GHC, `cabal-install`, `hpack`, Fourmolu, and HLint in Nix only (do not add `ghcup` or a CI compiler matrix). Review `.envrc` before running `direnv allow`.
 
-Keep the template's CI and publication workflows unchanged by default when creating a project.
-In particular, do not replace publication on pushes to `main` with tag or release triggers.
-Preserve existing tag triggers where the template already uses them.
-Change workflows only for an explicit user request or a demonstrated project requirement, and explain why the change is necessary.
-Project metadata replacement and the optional publication setup below are permitted, but do not justify unrelated CI changes.
-Retain this policy in the generated project's `AGENTS.md`.
+## 2. Replace metadata and starter files
 
-### 1. Establish the project
+- Replace `project` and `username/project` in `package.yaml`, `cabal.project`, `Justfile`, `package.nix`, `flake.nix`, and `LICENSE`; rename `src/Project.hs` / `test/ProjectSpec.hs` if needed and replace starter logic and the CLI assertion in `just test`.
+- Keep `package.yaml` as the source of truth, run `just generate`, and delete the old `project.cabal` if the package name changed. Keep `test/Spec.hs` limited to `hspec-discover`.
+- Retain Nix package/overlay outputs for a distributable CLI (remove unsupported CLI install paths if library-only). Do not create `CLAUDE.md`.
 
-Confirm the repository, Cabal package and command names, purpose, license, and publication targets.
-Do not invent registry ownership or credentials.
-Enter `nix develop` from the copied repository root before running project tasks.
-Run `cabal update` on first use so Cabal can resolve the `hspec-discover` build tool using the committed index cutoff and freeze file.
-Review `.envrc` before explicitly running `direnv allow`.
-Manage GHC, cabal-install, hpack, Fourmolu, and HLint in Nix only.
-Do not add ghcup, a separate GHC version pin, or a CI compiler matrix.
+## 3. Promote project documentation
 
-### 2. Replace metadata and starter files
-
-Replace `project` in `package.yaml`, `cabal.project`, `Justfile`, `package.nix`, and the package and overlay attributes in `flake.nix`.
-Replace the `Project` module and its imports if the new project needs another name.
-Update `username/project`, author, maintainer, copyright, version, description, and license metadata.
-Replace the starter implementation and tests, including the CLI output assertion in `just test`.
-Keep `test/Spec.hs` limited to the `hspec-discover` pragma and place tests in separate `*Spec.hs` modules that export `spec :: Spec`.
-Keep `package.yaml` as the source of truth, run `just generate`, and remove the old Cabal manifest if the package name changed.
-Never edit the generated Cabal manifest directly.
-
-Retain package and overlay outputs for a distributable CLI.
-If the project becomes a library only, remove unsupported CLI installation instructions and adjust the Nix package.
-Keep shared `totto2727-org/monorepo` action references on `@main`.
-Do not create `CLAUDE.md`.
-
-### 3. Create the project documents
-
-Customize `README_TEMPLATE.md` for the actual public behavior and supported installation paths.
-Present Nix acquisition methods as alternatives and state that only one is needed.
-Add Hackage installation or API links only if the package is published there.
-Customize `AGENTS_TEMPLATE.md` for the source layout, development tasks, and project rules.
-Remove placeholders and unsupported routes, retaining the provenance footers.
-Configure or delete the disabled publishing workflow before replacing these template instructions:
+- Customize `README_TEMPLATE.md` for end-user usage, Nix installation alternatives, and public API (add Hackage links only if published there).
+- Customize `AGENTS_TEMPLATE.md` keeping it slim (overview, non-obvious constraints, commands, and `specs/*.fsl` / `docs/` pointer for specifications).
+- Replace the template docs and remove the `*_TEMPLATE.md` files:
 
 ```bash
 rm README.md AGENTS.md
@@ -71,41 +27,13 @@ mv README_TEMPLATE.md README.md
 mv AGENTS_TEMPLATE.md AGENTS.md
 ```
 
-### 4. Validate
+## 4. Configure optional publication
 
-Run `just generate` and `just ci` inside `nix develop`.
-`just fix` formats Haskell source, and `just check` aggregates independently selectable hpack, Cabal, Fourmolu, and HLint checks.
-Run `nixfmt --check flake.nix package.nix` separately when changing Nix files.
-Evaluate all supported development shells without building packages:
+- **Hackage**: No automated workflow is included. Confirm ownership, review `cabal sdist` and `cabal check` inside `nix develop`, and never publish without explicit user authorization.
+- **FlakeHub (`flakehub-publish-rolling.yml.disabled`)**: Keep disabled until explicitly requested (delete if unwanted). Verify public visibility and trusted org binding via [flakehub.com/new](https://flakehub.com/new), pin third-party actions to audited commit SHAs, protect `main`, run `just ci`, then rename to `flakehub-publish-rolling.yml`.
 
-```bash
-nix eval .#devShells --apply 'builtins.mapAttrs (_: shells: shells.default.drvPath)' --json --option allow-import-from-derivation false
-```
+## 5. Validate and hand off
 
-Validate Nix package behavior separately with `nix build .#project` when packaging changes.
-Package evaluation uses `callCabal2nix`, which requires import from derivation.
-Run `nix flake check --no-build` after the package build to check host-system outputs.
-Keep Nix package builds outside `just ci` and normal CI.
-Run `nix flake update` only when updating Nix inputs, and commit `flake.lock` with the change.
-When adding Hackage dependencies, run `cabal update`, select an `index-state` at least seven days old, run `cabal freeze --enable-tests`, and commit `cabal.project.freeze` with the package definition.
-The Nix development shell provides Hspec with GHC from the same pinned package set.
-Keep the Cabal freeze file compatible with that package set when updating dependencies.
-Check links and remaining placeholders, then commit the initialized project.
-
-## Optional publication
-
-### Hackage
-
-This template does not publish to Hackage.
-Before adding publication, confirm package ownership and complete the package metadata.
-Review `cabal sdist` output and run `cabal check` inside `nix develop`.
-Do not publish or add credentials without explicit user authorization.
-See the [Cabal package guide](https://cabal.readthedocs.io/en/stable/cabal-package-description-file.html).
-
-### FlakeHub
-
-Keep the workflow disabled until the project requests publication, or delete it.
-Use the [FlakeHub publishing wizard](https://flakehub.com/new) to confirm repository visibility and the trusted organization binding.
-Protect `main`, review the shared actions on `@main`, and pin third-party actions to audited commit SHAs before enabling publication.
-Confirm job-scoped OIDC permissions and run `just ci` before renaming the disabled workflow to `flakehub-publish-rolling.yml`.
-FlakeHub publication does not require Hackage publication.
+- Run `just generate`, `just ci`, and `nixfmt --check flake.nix package.nix` inside `nix develop`.
+- Evaluate shells without IFD: `nix eval .#devShells --apply 'builtins.mapAttrs (_: shells: shells.default.drvPath)' --json --option allow-import-from-derivation false`. Keep `nix build .#project` outside normal CI.
+- When adding Hackage dependencies, pick an `index-state` at least 7 days old, run `cabal freeze --enable-tests`, and commit `cabal.project.freeze`. Review final docs for leftover placeholders before committing.
